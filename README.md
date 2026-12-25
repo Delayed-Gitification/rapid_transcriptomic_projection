@@ -2,6 +2,11 @@
 
 `bam2tx` is a high-performance Rust CLI tool that projects a coordinate-sorted genomic BAM file (e.g., STAR genome alignments) into a coordinate-sorted, `.bai`-indexed transcriptome BAM file matching STAR's `--quantMode TranscriptomeSAM` output with **100.0000% accuracy** — without realignment or external `samtools collate` / `samtools sort` steps.
 
+### Headline Speed & Efficiency
+- **~31–41× lower CPU cost** than `samtools collate + mudskipper + samtools sort` (**0.018–0.025 CPU-hours per GiB** of input vs. ~0.75 CPU-hours/GB baseline, output coordinate-sorted and `.bai`-indexed included).
+- **1.4–1.75 million output alignments/sec** at 4 threads (`human_paired.medium`: **4.32M output records in 2.98s**; 27× scaled stress test: **116.55M output records in 66.7s** in **~969 MB** peak memory footprint).
+- **Byte-for-byte deterministic** across 1, 4, and 8 threads and with or without disk spilling (`--max-mem`).
+
 ## Key Features
 - **Exact STAR Transcriptome Parity**: 100.0000% match at LEVEL 1 (placement, strand, CIGAR) and LEVEL 2 (mate fields, `TLEN`, `MAPQ`, `NH`, pair flags, sequence/qualities, and exact `@SQ` header transcript order) across all 7,255,847 test records (`human_single`, `human_paired`, `mouse_paired`).
 - **Multi-threaded `libdeflate` BGZF I/O**: Uses `libdeflater` (`libdeflate`) with a persistent `rayon` thread pool for parallel BGZF decompression and compression (levels `0`–`12`, including `-u` uncompressed and `-` stdout piping).
