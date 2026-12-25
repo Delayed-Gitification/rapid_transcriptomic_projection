@@ -1,6 +1,6 @@
 # `bam2tx` — Rapid Exact Genome-to-Transcriptome BAM Projection
 
-`bam2tx` is a high-performance Rust CLI tool that projects a coordinate-sorted genomic BAM file (e.g., STAR genome alignments) into a coordinate-sorted, `.bai`-indexed transcriptome BAM file matching STAR's `--quantMode TranscriptomeSAM` output with **100.0000% accuracy** — without realignment or external `samtools collate` / `samtools sort` steps.
+`bam2tx` is a high-performance Rust CLI tool that projects a coordinate-sorted genomic BAM file (e.g., STAR genome alignments) into a coordinate-sorted, `.bai`-indexed transcriptome BAM file that is **exact (100% match, 0 missing, 0 extra)** to STAR's own `--quantMode TranscriptomeSAM` transcriptome alignments — without realignment or external `samtools collate` / `samtools sort` steps.
 
 ### Headline Speed & Efficiency
 - **~31–41× lower CPU cost** than `samtools collate + mudskipper + samtools sort` (**0.018–0.025 CPU-hours per GiB** of input vs. ~0.75 CPU-hours/GB baseline, output coordinate-sorted and `.bai`-indexed included).
@@ -8,7 +8,7 @@
 - **Byte-for-byte deterministic** across 1, 4, and 8 threads and with or without disk spilling (`--max-mem`).
 
 ## Key Features
-- **Exact STAR Transcriptome Parity**: 100.0000% match at LEVEL 1 (placement, strand, CIGAR) and LEVEL 2 (mate fields, `TLEN`, `MAPQ`, `NH`, pair flags, sequence/qualities, and exact `@SQ` header transcript order) across all 7,255,847 test records (`human_single`, `human_paired`, `mouse_paired`).
+- **Exact Parity with STAR's Transcriptome Alignments**: Exact 100% match to STAR's `--quantMode TranscriptomeSAM` output at LEVEL 1 (placement, strand, CIGAR) and LEVEL 2 (mate fields, `TLEN`, `MAPQ`, `NH`, pair flags, sequence/qualities, and exact `@SQ` header transcript order) across all 7,255,847 test records (`human_single`, `human_paired`, `mouse_paired`; 0 missing, 0 extra).
 - **Multi-threaded `libdeflate` BGZF I/O**: Uses `libdeflater` (`libdeflate`) with a persistent `rayon` thread pool for parallel BGZF decompression and compression (levels `0`–`12`, including `-u` uncompressed and `-` stdout piping).
 - **Single-Stream Coordinate Sort & On-the-Fly `.bai`**: Exploits STAR's genomic-coordinate transcript header ordering to maintain a sweep-line active transcript window and emit coordinate-sorted BAM + `.bai` directly on the fly.
 - **Byte-for-Byte Deterministic**: Produces identical `.bam` and `.bam.bai` outputs across 1, 4, and 8 threads, and with or without disk spilling.
@@ -79,11 +79,11 @@ bam2tx --index human.txidx --in sample.bam --out - --threads 4 -u | downstream_q
 > **Note on `--max-mem`:** `--max-mem` bounds the active output sort-bucket spill threshold (`60%` of `--max-mem`), not total process RSS. Total RSS also includes the fixed transcript index (~60–90 MB for human Ensembl 109), BGZF thread-pool buffers (~20–40 MB), in-flight same-chromosome PE mates, and the compact Pass-1 multi-mapper table (only reads with `NH > 1`).
 
 ## Performance Summary (Apple Silicon arm64, level 1, sorted + `.bai`)
-| Dataset | Input Size | Output Records | Wall (4t) | CPU-s (1t) | CPU-hr / GiB | Peak Footprint |
-|---|---:|---:|---:|---:|---:|---:|
-| `human_single.medium` | 11.8 MB | 1,078,947 | 0.55 s | 1.01 s | **0.0254** | 151 MB |
-| `human_paired.medium` | 77.4 MB | 4,316,816 | 2.98 s | 6.19 s | **0.0238** | 371 MB |
-| `mouse_paired.medium` | 42.8 MB | 1,860,084 | 1.42 s | 2.63 s | **0.0183** | 198 MB |
+| Dataset | Input Size | Input Records | Output Records | Wall (4t) | CPU-s (1t) | CPU-hr / GiB | Peak Footprint |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `human_single.medium` | 11.8 MB | 253,565 | 1,078,947 | 0.55 s | 1.01 s | **0.0254** | 151 MB |
+| `human_paired.medium` | 77.4 MB | 1,032,266 | 4,316,816 | 2.98 s | 6.19 s | **0.0238** | 371 MB |
+| `mouse_paired.medium` | 42.8 MB | 950,429 | 1,860,084 | 1.42 s | 2.63 s | **0.0183** | 198 MB |
 
 See [RESULTS.md](RESULTS.md), [BENCHMARK.md](BENCHMARK.md), and [AUDIT.md](AUDIT.md) for full accuracy tables, compression trade-offs, 27× (116.5M output records) memory scaling, and independent verification results.
 

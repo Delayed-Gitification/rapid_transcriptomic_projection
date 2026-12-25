@@ -6,7 +6,7 @@ All tests below were run on Apple Silicon (`arm64`, 10 cores, 16 GB RAM) using t
 
 ## 1. Accuracy (`score.py` Verbatim Output — All 6 Datasets)
 
-All **6 / 6 datasets** pass **100.0000%** at **LEVEL 1**, **LEVEL 2**, and **header** (`7,255,847 / 7,255,847` medium records, `0` missing, `0` extra).
+All **6 / 6 datasets** are an **exact 100% match** to STAR's own `--quantMode TranscriptomeSAM` alignments at **LEVEL 1**, **LEVEL 2**, and **header** (`7,255,847 / 7,255,847` medium records, `0` missing, `0` extra).
 
 ```text
 === DATASET: human_single.100 ===
@@ -70,15 +70,15 @@ reads only in truth 0, only in yours 0
 
 Configuration: `--level 1 --bai` (coordinate-sorted BAM + `.bai` index generated in a single pass, prebuilt `.txidx` loaded via `mmap`). Target from `PROMPT.md`: **< 0.08 CPU-hours per GB** (baseline: ~0.75 CPU-hours/GB).
 
-| Dataset (Input Size) | Threads | Wall (s) [3 runs / median] | CPU (user+sys s) [median] | Peak Footprint (MB) | Max RSS (MB) | CPU-hr / GiB | CPU-hr / GB |
+| Dataset (Input Size, In → Out Records) | Threads | Wall (s) [3 runs / median] | CPU (user+sys s) [median] | Peak Footprint (MB) | Max RSS (MB) | CPU-hr / GiB | CPU-hr / GB |
 |---|---:|---|---:|---:|---:|---:|---:|
-| **`human_single.medium`** (11.84 MB, 1.08M out) | 1 | 1.04, 1.02, 1.04 / **1.04** | **1.01** | 144 | 145 | **0.0254** | 0.0237 |
+| **`human_single.medium`** (11.84 MB, 253,565 → 1,078,947) | 1 | 1.04, 1.02, 1.04 / **1.04** | **1.01** | 144 | 145 | **0.0254** | 0.0237 |
 | | 4 | 0.55, 0.65, 0.53 / **0.55** | **1.06** | 152 | 152 | **0.0267** | 0.0249 |
 | | 8 | 0.51, 0.47, 0.45 / **0.47** | **1.20** | 158 | 159 | **0.0302** | 0.0282 |
-| **`human_paired.medium`** (77.44 MB, 4.32M out) | 1 | 6.22, 6.27, 6.30 / **6.27** | **6.19** | 363 | 363 | **0.0238** | 0.0222 |
+| **`human_paired.medium`** (77.44 MB, 1,032,266 → 4,316,816) | 1 | 6.22, 6.27, 6.30 / **6.27** | **6.19** | 363 | 363 | **0.0238** | 0.0222 |
 | | 4 | 2.98, 3.13, 2.80 / **2.98** | **6.38** | 371 | 372 | **0.0246** | 0.0229 |
 | | 8 | 2.30, 2.44, 2.28 / **2.30** | **6.90** | 371 | 372 | **0.0266** | 0.0247 |
-| **`mouse_paired.medium`** (42.82 MB, 1.86M out) | 1 | 2.66, 2.63, 2.68 / **2.66** | **2.63** | 187 | 188 | **0.0183** | 0.0171 |
+| **`mouse_paired.medium`** (42.82 MB, 950,429 → 1,860,084) | 1 | 2.66, 2.63, 2.68 / **2.66** | **2.63** | 187 | 188 | **0.0183** | 0.0171 |
 | | 4 | 1.46, 1.39, 1.42 / **1.42** | **2.73** | 198 | 198 | **0.0190** | 0.0177 |
 | | 8 | 1.21, 1.29, 1.19 / **1.21** | **3.04** | 205 | 206 | **0.0212** | 0.0197 |
 
@@ -135,7 +135,7 @@ Comparing unbounded C++ `v1` (before orphan-mate eviction and bucket spill-to-di
 ## 6. Independent Verification Summary
 
 A second independent subagent (which did not write the code) performed a clean rebuild (`cargo clean && cargo build --release`, 0 warnings) and verified:
-- **6 / 6 `score.py` PASS (100.0000%)**
+- **6 / 6 `score.py` PASS** (exact match to STAR's transcriptome alignments, 0 missing, 0 extra)
 - **6 / 6 coordinate sort & `.bai` structural integrity PASS** (every BGZF block CRC32/ISIZE/EOF, monotonic `(tid, pos)`, valid `.bai` virtual offsets, chunks, linear index, and pseudo-bin `37450` counts)
 - **Determinism PASS**: `1t == 4t == 8t` (`.bam` + `.bai`), `--out -` stdout parity, `-u` uncompressed parity
 - **7 / 7 adversarial edge cases PASS**: empty BAM, no spliced reads, 20-place multi-mapper across 4 chromosomes, soft clips at both ends, 1-exon transcript (+ 1 bp overhang rejection + STAR last-base quirk), chromosomes missing from annotation / GTF-only chromosomes, and forced `--max-mem 1K` / `64K` disk spills with zero leftover temp files.

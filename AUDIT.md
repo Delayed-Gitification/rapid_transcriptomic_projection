@@ -11,7 +11,7 @@ Chronological record of investigation, implementation, bugs found, dead ends, an
 ## 2. Pass 1 — Initial C++20 Prototype (`v0` & `v1`)
 - Built initial C++20 converter (`src/Makefile`, `bam_util.hpp`, `bgzf.hpp`, `gtf_index.hpp`, `main.cpp`) with vendored `libdeflate` v1.23.
 - **Workspace cleanup**: Ensured all build artifacts, indices, and reports stay strictly inside this repository (`rapid_transcriptomic_projection/`), leaving the external test data directory completely untouched.
-- **Result (`v0`)**: Hit **100.0000% PASS** on all 3 × 100-read and all 3 × medium datasets (7,255,847 / 7,255,847 records) on the first run (`4.32s` wall, `7.72 CPU-s` on `human_paired.medium`).
+- **Result (`v0`)**: Hit an exact 100% match to STAR's transcriptome alignments on all 3 × 100-read and all 3 × medium datasets (7,255,847 / 7,255,847 records) on the first run (`4.32s` wall, `7.72 CPU-s` on `human_paired.medium`).
 - **Optimization (`v1`)**: Replaced `OutRec` (5 heap containers/record) with flat pre-serialized `TxBucket` byte buffers + 24-byte POD `BucketRec`, cached minus-strand reverse-complement, transparent `string_view` lookups, and Pass-1 `NH == 1` early exit. Cut `human_paired.medium` to `3.05s` wall / `6.40 CPU-s`.
 - **Two bugs caught during `v1` testing**:
   1. `1t` vs `4t` `.bai` comparison failed at byte 1305: `BgzfWriter::write_bam_record` checked `cur_idx_ == start_blk`, which wrapped to `0 == 0` on single-threaded batch boundaries (`batch_size_ == 1`).
@@ -29,7 +29,7 @@ Chronological record of investigation, implementation, bugs found, dead ends, an
 - Ran 3× repeated benchmarks across all 3 medium datasets at 1, 4, and 8 threads (`0.0183–0.0266 CPU-hr/GiB`), plus compression levels 0–6 and phase profiling.
 - Ran a separate **Independent Verifier** subagent:
   - Clean rebuild from scratch (`cargo clean && cargo build --release`): **0 warnings, 0 errors**.
-  - Re-ran `score.py` on all 6 datasets: **6/6 PASS (100.0000%)**.
+  - Re-ran `score.py` on all 6 datasets: **6/6 PASS** (exact match to STAR's transcriptome alignments, 0 missing, 0 extra).
   - Validated BGZF integrity, coordinate sort order, and `.bai` binary structure on all 6 outputs: **6/6 PASS**.
   - Verified 1t/4t/8t determinism, `--out -` stdout piping, `-u` uncompressed output: **ALL PASS**.
   - Synthesized and verified all 7 adversarial edge cases (empty BAM, unspliced reads, 20-place multi-mapper, dual-end soft clips, 1-exon transcript + overhang + STAR quirk, missing chromosomes, forced `--max-mem 1K`/`64K` spills): **7/7 PASS**, zero leftover temp files.
