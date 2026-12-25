@@ -1,0 +1,22 @@
+# Rust build artifacts & local toolchain
+/target/
+/.toolchain/
+
+# Prebuilt species indices & temporary test outputs
+*.txidx
+*.bam
+*.bam.bai
+*.bai
+tmp_*
+spill_*
+
+# C/C++ build artifacts (old_cpp_implementation)
+*.o
+*.a
+old_cpp_implementation/bam2tx
+old_cpp_implementation/scale_join
+
+# OS / editor noise
+.DS_Store
+*.swp
+*~
